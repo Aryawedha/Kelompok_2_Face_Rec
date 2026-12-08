@@ -6,3 +6,5 @@ Data_training/
 *.keras
 __pycache__/
 ~$*
+# Arsip zip dataset dan model
+*.zip
