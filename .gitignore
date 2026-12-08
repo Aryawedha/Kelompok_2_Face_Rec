@@ -1,0 +1,8 @@
+# Dataset (upload ke Google Drive, taruh link-nya di README)
+celebrities_cropped_dataset/
+Data_training/
+# File model (terlalu besar untuk GitHub)
+*.h5
+*.keras
+__pycache__/
+~$*

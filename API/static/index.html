@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face Recognition</title>
+<style>
+  :root {
+    --bg: #f4f4f1;
+    --surface: #ffffff;
+    --surface-2: #f9f9f7;
+    --border: #e4e3de;
+    --text: #1b1b19;
+    --muted: #6a6963;
+    --accent: #0e7c6f;
+    --accent-soft: #e3f1ee;
+    --ink: #1b1b19;
+    --ink-text: #ffffff;
+    --ok: #18794e;
+    --warn: #b25e09;
+    --bad: #c4321c;
+    --ok-soft: #e6f4ec;
+    --warn-soft: #fbf0e2;
+    --bad-soft: #fbe9e6;
+    --shadow: 0 1px 2px rgba(27, 27, 25, .04), 0 6px 20px rgba(27, 27, 25, .05);
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121211;
+      --surface: #1a1a18;
+      --surface-2: #20201e;
+      --border: #2f2f2c;
+      --text: #ecebe6;
+      --muted: #a09f98;
+      --accent: #3fbfac;
+      --accent-soft: #15302b;
+      --ink: #ecebe6;
+      --ink-text: #121211;
+      --ok: #4cc38a;
+      --warn: #f0a44a;
+      --bad: #f07a65;
+      --ok-soft: #14291e;
+      --warn-soft: #2d2213;
+      --bad-soft: #321914;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 20px rgba(0, 0, 0, .25);
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 40px 16px 56px; }
+
+  /* Header */
+  header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 6px; letter-spacing: -.02em; }
+  .subtitle { color: var(--muted); margin: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 11px; border-radius: 999px; font-size: 13px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+  .dot.off { background: var(--bad); box-shadow: 0 0 0 3px var(--bad-soft); }
+
+  /* Layout */
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 840px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card {
+    min-width: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px;
+  }
+  .card-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 14px; }
+
+  /* Dropzone */
+  .drop {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    min-height: 320px; padding: 24px; text-align: center; cursor: pointer;
+    border: 1.5px dashed var(--border); border-radius: 12px; background: var(--surface-2);
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop.drag { border-color: var(--accent); background: var(--accent-soft); }
+  .drop-icon {
+    width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+  }
+  .drop strong { font-size: 16px; }
+  .drop span { color: var(--muted); font-size: 13px; }
+
+  .preview { display: flex; justify-content: center; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); padding: 12px; }
+  .frame { position: relative; line-height: 0; border-radius: 10px; overflow: hidden; }
+  .frame img { display: block; max-width: 100%; max-height: 420px; width: auto; height: auto; }
+  .face-box { position: absolute; border: 2px solid #fff; border-radius: 8px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .32); }
+  .face-box::after {
+    content: "Wajah"; position: absolute; top: -1px; left: -1px;
+    padding: 1px 8px; border-radius: 6px 0 6px 0; font: 600 12px/1.5 "Segoe UI", system-ui, sans-serif;
+    background: #fff; color: #1b1b19;
+  }
+
+  /* Controls */
+  .field-label { font-size: 13px; font-weight: 600; margin: 18px 0 8px; }
+  .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); }
+  .segmented input { display: none; }
+  .segmented label {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    min-height: 52px; padding: 6px 4px; border-radius: 8px; cursor: pointer; color: var(--muted);
+    transition: background .15s, color .15s, box-shadow .15s;
+  }
+  .segmented label b { font-size: 14px; font-weight: 600; }
+  .segmented label small { font-size: 11.5px; }
+  .segmented input:checked + label { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
+
+  .toggle { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); cursor: pointer; user-select: none; }
+  .toggle input { display: none; }
+  .switch { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--border); transition: background .15s; flex: none; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+  .toggle input:checked + .switch { background: var(--accent); }
+  .toggle input:checked + .switch::after { transform: translateX(16px); }
+  .toggle b { color: var(--text); font-weight: 600; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 44px; padding: 0 18px; border-radius: 10px; font: 600 14px "Segoe UI", system-ui, sans-serif;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer;
+    transition: background .15s, opacity .15s;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--ink-text); flex: 1; }
+  .btn.primary:hover { opacity: .88; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Result */
+  .empty { min-height: 320px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; color: var(--muted); }
+  .empty svg { opacity: .5; }
+  .spinner { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--border); border-top-color: var(--text); animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .top { display: flex; gap: 18px; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
+  @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+  .ring { --p: 0; --c: var(--accent); transition: --p .7s cubic-bezier(.2, .8, .2, 1); position: relative; width: 92px; height: 92px; flex: none; border-radius: 50%;
+          background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--border) 0); display: grid; place-items: center; }
+  .ring::before { content: ""; position: absolute; inset: 8px; border-radius: 50%; background: var(--surface); }
+  .ring span { position: relative; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .label-sm { font-size: 13px; color: var(--muted); margin: 0 0 2px; }
+  .name { font-size: 26px; font-weight: 700; line-height: 1.2; margin: 0 0 8px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.warn { background: var(--warn-soft); color: var(--warn); }
+  .badge.bad { background: var(--bad-soft); color: var(--bad); }
+
+  .alert { margin-top: 14px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--warn-soft); color: var(--warn); }
+  .alert.error { background: var(--bad-soft); color: var(--bad); }
+
+  .section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); margin: 20px 0 10px; }
+  .rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .rank li { display: grid; grid-template-columns: 22px 1fr auto; gap: 4px 10px; align-items: center; font-size: 14px; }
+  .rank .no { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .rank .pct { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .rank li:first-child .lbl, .rank li:first-child .pct { color: var(--text); font-weight: 600; }
+  .bar { display: block; grid-column: 2 / 4; height: 6px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--accent); opacity: .4; transition: width .5s ease; }
+  .rank li:first-child .bar i { opacity: 1; }
+
+  .models { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 420px) { .models { grid-template-columns: 1fr; } }
+  .model { padding: 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); min-width: 0; }
+  .model .mtitle { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .model .mpred { font-weight: 600; overflow-wrap: anywhere; }
+  .model .mconf { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .model .bar { margin-top: 8px; }
+  .model .bar i { opacity: 1; }
+
+  .inputs { display: flex; flex-wrap: wrap; gap: 12px; }
+  .inputs figure { margin: 0; text-align: center; }
+  .inputs canvas { display: block; width: 104px; height: 104px; border-radius: 10px; border: 1px solid var(--border); }
+  .inputs figcaption { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  .meta b { color: var(--text); font-weight: 600; }
+
+  footer { margin-top: 28px; text-align: center; font-size: 13px; color: var(--muted); }
+  footer a { color: var(--text); text-decoration: underline; text-decoration-color: var(--border); text-underline-offset: 3px; }
+  footer a:hover { text-decoration-color: var(--text); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Face Recognition</h1>
+      <p class="subtitle">Pengenalan wajah dengan 2 model: Full Face dan T&#8209;Zone (mata &amp; hidung).</p>
+    </div>
+    <div class="chips">
+      <span class="chip">InceptionV3 + CBAM</span>
+      <span class="chip" id="chipClasses">– kelas</span>
+      <span class="chip"><span class="dot" id="statusDot"></span><span id="statusText">Memeriksa…</span></span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Input -->
+    <section class="card">
+      <h2 class="card-title">Foto</h2>
+      <input type="file" id="file" accept="image/*" hidden>
+
+      <label class="drop" id="drop" for="file">
+        <div class="drop-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <strong>Pilih atau seret foto ke sini</strong>
+        <span>JPG, PNG, atau WEBP · maks. 10 MB · bisa juga Ctrl+V</span>
+      </label>
+
+      <div class="preview" id="preview" hidden>
+        <div class="frame">
+          <img id="img" alt="Foto yang diunggah">
+          <div class="face-box" id="faceBox" hidden></div>
+        </div>
+      </div>
+
+      <div class="field-label">Metode</div>
+      <div class="segmented" role="radiogroup">
+        <input type="radio" name="mode" id="m-fusion" value="fusion" checked>
+        <label for="m-fusion"><b>Gabungan</b><small>kedua model</small></label>
+        <input type="radio" name="mode" id="m-fullface" value="fullface">
+        <label for="m-fullface"><b>Full Face</b><small>wajah utuh</small></label>
+        <input type="radio" name="mode" id="m-tzone" value="tzone">
+        <label for="m-tzone"><b>T-Zone</b><small>mata &amp; hidung</small></label>
+      </div>
+
+      <label class="toggle">
+        <input type="checkbox" id="tta" checked>
+        <span class="switch"></span>
+        <span><b>Mode akurat</b> · rata-rata beberapa variasi crop (lebih lambat)</span>
+      </label>
+
+      <div class="actions">
+        <button class="btn" id="btnChange" hidden>Ganti foto</button>
+        <button class="btn primary" id="btnPredict" disabled>Kenali wajah</button>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section class="card">
+      <h2 class="card-title">Hasil</h2>
+
+      <div class="empty" id="stateEmpty">
+        <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        <div>Hasil prediksi akan muncul di sini.</div>
+      </div>
+
+      <div class="empty" id="stateLoading" hidden>
+        <div class="spinner"></div>
+        <div id="loadingText">Menganalisis wajah…</div>
+      </div>
+
+      <div id="stateError" hidden>
+        <div class="alert error" id="errorText"></div>
+      </div>
+
+      <div id="stateResult" hidden>
+        <div class="top">
+          <div class="ring" id="ring"><span id="ringText">0%</span></div>
+          <div>
+            <p class="label-sm" id="resultLabel">Prediksi</p>
+            <p class="name" id="name"></p>
+            <span class="badge" id="badge"></span>
+          </div>
+        </div>
+        <div class="alert" id="warning" hidden></div>
+
+        <div id="compareSection">
+          <div class="section-title"><span>Hasil per model</span><span class="badge" id="agree"></span></div>
+          <div class="models" id="models"></div>
+        </div>
+
+        <div class="section-title"><span>5 kandidat teratas</span></div>
+        <ol class="rank" id="rank"></ol>
+
+        <div class="section-title"><span>Input ke model</span></div>
+        <div class="inputs">
+          <figure id="figFull"><canvas id="cvFull" width="224" height="224"></canvas><figcaption>Full Face</figcaption></figure>
+          <figure id="figTZone"><canvas id="cvTZone" width="224" height="224"></canvas><figcaption>T-Zone (masking)</figcaption></figure>
+        </div>
+
+        <div class="meta">
+          <span>Metode <b id="modeText"></b></span>
+          <span>Waktu proses <b id="ms"></b></span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <a href="/docs">Dokumentasi API</a> · <a href="/classes" target="_blank">Daftar kelas</a> · Tugas Deep Learning
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fileInput = $("file"), drop = $("drop"), preview = $("preview"), img = $("img"), faceBox = $("faceBox");
+const btnPredict = $("btnPredict"), btnChange = $("btnChange"), tta = $("tta");
+const states = ["stateEmpty", "stateLoading", "stateError", "stateResult"];
+const MODE_TEXT = { fusion: "Gabungan (Full Face + T-Zone)", fullface: "Full Face", tzone: "T-Zone" };
+let currentFile = null, lastBox = null;
+
+const show = (state) => states.forEach((s) => ($(s).hidden = s !== state));
+const mode = () => document.querySelector('input[name="mode"]:checked').value;
+const pct = (c) => (c * 100).toFixed(1) + "%";
+
+// ---------- Status server ----------
+fetch("/model-info").then((r) => r.json()).then((d) => {
+  $("statusDot").className = "dot on";
+  $("statusText").textContent = "2 model siap";
+  $("chipClasses").textContent = d.num_classes + " kelas";
+}).catch(() => {
+  $("statusDot").className = "dot off";
+  $("statusText").textContent = "Server tidak terhubung";
+});
+
+// ---------- Pilih file ----------
+function setFile(file) {
+  if (!file || !file.type.startsWith("image/")) return;
+  currentFile = file;
+  img.src = URL.createObjectURL(file);
+  drop.hidden = true;
+  preview.hidden = false;
+  faceBox.hidden = true;
+  btnChange.hidden = false;
+  btnPredict.disabled = false;
+  show("stateEmpty");
+}
+fileInput.addEventListener("change", () => setFile(fileInput.files[0]));
+btnChange.addEventListener("click", () => { fileInput.value = ""; fileInput.click(); });
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("drag"); }));
+drop.addEventListener("drop", (e) => setFile(e.dataTransfer.files[0]));
+window.addEventListener("paste", (e) => {
+  const item = [...e.clipboardData.items].find((i) => i.type.startsWith("image/"));
+  if (item) setFile(item.getAsFile());
+});
+
+// ---------- Prediksi ----------
+btnPredict.addEventListener("click", async () => {
+  if (!currentFile) return;
+  const m = mode();
+  btnPredict.disabled = btnChange.disabled = true;
+  $("loadingText").textContent = m === "fusion" ? "Menjalankan 2 model…" : "Menganalisis wajah…";
+  show("stateLoading");
+  try {
+    const fd = new FormData();
+    fd.append("file", currentFile);
+    const res = await fetch(`/predict?mode=${m}&top_k=5&tta=${tta.checked}`, { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(typeof data.detail === "string" ? data.detail : "Permintaan tidak valid.");
+    render(data);
+  } catch (err) {
+    $("errorText").textContent = "Gagal memproses: " + (err.message || "server tidak merespons.");
+    show("stateError");
+  } finally {
+    btnPredict.disabled = btnChange.disabled = false;
+  }
+});
+
+function tier(c) {
+  if (c >= 0.7) return ["Keyakinan tinggi", "ok", "var(--ok)"];
+  if (c >= 0.4) return ["Keyakinan sedang", "warn", "var(--warn)"];
+  return ["Keyakinan rendah", "bad", "var(--bad)"];
+}
+
+function barRow(width) {
+  const bar = document.createElement("span");
+  bar.className = "bar";
+  bar.innerHTML = "<i></i>";
+  requestAnimationFrame(() => (bar.firstChild.style.width = Math.max(width * 100, 1) + "%"));
+  return bar;
+}
+
+function render(d) {
+  const [tierText, tierCls, tierColor] = tier(d.confidence);
+  $("resultLabel").textContent = d.mode === "fusion" ? "Prediksi gabungan" : "Prediksi " + MODE_TEXT[d.mode];
+  $("name").textContent = d.prediction;
+  $("badge").textContent = tierText;
+  $("badge").className = "badge " + tierCls;
+  const ring = $("ring");
+  ring.style.setProperty("--c", tierColor);
+  ring.style.setProperty("--p", 0);
+  $("ringText").textContent = pct(d.confidence);
+  requestAnimationFrame(() => requestAnimationFrame(() => ring.style.setProperty("--p", d.confidence * 100)));
+
+  $("warning").hidden = !d.warning;
+  $("warning").textContent = d.warning || "";
+
+  // Hasil per model (hanya untuk metode gabungan)
+  const isFusion = d.mode === "fusion";
+  $("compareSection").hidden = !isFusion;
+  if (isFusion) {
+    const agree = $("agree");
+    agree.textContent = d.models_agree ? "Kedua model sepakat" : "Model berbeda pendapat";
+    agree.className = "badge " + (d.models_agree ? "ok" : "warn");
+    const box = $("models");
+    box.innerHTML = "";
+    for (const m of Object.values(d.models)) {
+      const el = document.createElement("div");
+      el.className = "model";
+      el.innerHTML = '<div class="mtitle"></div><div class="mpred"></div><div class="mconf"></div>';
+      el.querySelector(".mtitle").textContent = m.title;
+      el.querySelector(".mpred").textContent = m.prediction;
+      el.querySelector(".mconf").textContent = pct(m.confidence);
+      el.appendChild(barRow(m.confidence));
+      box.appendChild(el);
+    }
+  }
+
+  // Top-5
+  const rank = $("rank");
+  rank.innerHTML = "";
+  d.top_k.forEach((t, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<span class="no">${i + 1}</span><span class="lbl"></span><span class="pct"></span>`;
+    li.querySelector(".lbl").textContent = t.label;
+    li.querySelector(".pct").textContent = pct(t.confidence);
+    li.appendChild(barRow(t.confidence));
+    rank.appendChild(li);
+  });
+
+  $("modeText").textContent = MODE_TEXT[d.mode] + (tta.checked ? " · akurat" : " · cepat");
+  $("ms").textContent = (d.inference_ms / 1000).toFixed(2) + " detik";
+
+  lastBox = d.face_box;
+  drawFaceBox(d.face_box);
+  $("figFull").hidden = d.mode === "tzone";
+  $("figTZone").hidden = d.mode === "fullface";
+  drawInput($("cvFull"), d.face_box, false);
+  drawInput($("cvTZone"), d.face_box, true);
+  show("stateResult");
+}
+
+// ---------- Kotak wajah di atas foto ----------
+function drawFaceBox(box) {
+  if (!box) { faceBox.hidden = true; return; }
+  // Koordinat dari server = piksel foto asli; skalakan ke ukuran foto yang tampil
+  const s = img.clientWidth / img.naturalWidth;
+  Object.assign(faceBox.style, {
+    left: box.x * s + "px", top: box.y * s + "px",
+    width: box.width * s + "px", height: box.height * s + "px",
+  });
+  faceBox.hidden = false;
+}
+window.addEventListener("resize", () => { if (!faceBox.hidden && lastBox) drawFaceBox(lastBox); });
+
+// ---------- Preview input model (crop wajah; + masking T-Zone seperti gabung_mata_hidung_masking) ----------
+function drawInput(cv, box, masking) {
+  const ctx = cv.getContext("2d"), S = cv.width;
+  let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+  if (box) {
+    const mx = box.width * 0.1, my = box.height * 0.1;
+    sx = Math.max(0, box.x - mx); sy = Math.max(0, box.y - my);
+    sw = Math.min(img.naturalWidth, box.x + box.width + mx) - sx;
+    sh = Math.min(img.naturalHeight, box.y + box.height + my) - sy;
+  }
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, S, S);
+  if (!masking) return;
+  ctx.fillStyle = "#808080"; // nilai 0 setelah preprocess_input = abu-abu
+  ctx.fillRect(0, 0, S, S * 0.35);
+  ctx.fillRect(0, S * 0.75, S, S * 0.25);
+  ctx.fillRect(0, 0, S * 0.15, S);
+  ctx.fillRect(S * 0.85, 0, S * 0.15, S);
+}
+</script>
+</body>
+</html>

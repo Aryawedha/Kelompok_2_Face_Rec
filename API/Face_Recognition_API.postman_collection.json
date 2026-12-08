@@ -1,0 +1,342 @@
+{
+  "info": {
+    "name": "Face Recognition API",
+    "description": "Pengujian REST API Face Recognition (InceptionV3 + CBAM, late fusion Full Face + T-Zone).\n\nJalankan server dulu dari folder API:\n  python -m uvicorn app:app --port 8000\n\nSetelah muncul 'Application startup complete.', jalankan collection ini (Run collection).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" }
+  ],
+  "item": [
+    {
+      "name": "1. Info",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Response berupa JSON', () => pm.response.to.be.json);",
+                  "const j = pm.response.json();",
+                  "pm.test('status = ok', () => pm.expect(j.status).to.eql('ok'));",
+                  "pm.test('Model sudah dimuat', () => pm.expect(j.model_loaded).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Model Info",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/model-info", "host": ["{{base_url}}"], "path": ["model-info"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Arsitektur InceptionV3 + CBAM', () => pm.expect(j.architecture).to.eql('InceptionV3 + CBAM'));",
+                  "pm.test('Input 299x299x3', () => pm.expect(j.input_size).to.eql([299, 299, 3]));",
+                  "pm.test('95 kelas', () => pm.expect(j.num_classes).to.eql(95));",
+                  "pm.test('Mode default fusion', () => pm.expect(j.default_mode).to.eql('fusion'));",
+                  "pm.test('Ada model fullface & tzone', () => pm.expect(j.models).to.have.all.keys('fullface', 'tzone'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Daftar Kelas",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/classes", "host": ["{{base_url}}"], "path": ["classes"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('num_classes = 95', () => pm.expect(j.num_classes).to.eql(95));",
+                  "pm.test('Panjang list classes = 95', () => pm.expect(j.classes).to.have.lengthOf(95));",
+                  "pm.collectionVariables.set('class_list', JSON.stringify(j.classes));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Prediksi",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Test umum untuk semua request prediksi yang sukses",
+              "if (pm.response.code === 200) {",
+              "  const j = pm.response.json();",
+              "  pm.test('Field wajib ada', () => pm.expect(j).to.include.keys('mode', 'prediction', 'confidence', 'top_k', 'models', 'face_detected', 'filename', 'inference_ms'));",
+              "  pm.test('Confidence di antara 0 dan 1', () => pm.expect(j.confidence).to.be.within(0, 1));",
+              "  pm.test('Prediksi = kandidat top-1', () => pm.expect(j.top_k[0].label).to.eql(j.prediction));",
+              "  const classes = JSON.parse(pm.collectionVariables.get('class_list') || '[]');",
+              "  if (classes.length) pm.test('Prediksi termasuk daftar kelas', () => pm.expect(classes).to.include(j.prediction));",
+              "  console.log(`[${j.mode}] ${j.prediction} (${(j.confidence * 100).toFixed(1)}%) - ${j.inference_ms} ms`);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Predict - Fusion (default)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/predict?mode=fusion&top_k=5",
+              "host": ["{{base_url}}"], "path": ["predict"],
+              "query": [ { "key": "mode", "value": "fusion" }, { "key": "top_k", "value": "5" } ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "sample/angelina_jolie.jpg" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Mode = fusion', () => pm.expect(j.mode).to.eql('fusion'));",
+                  "pm.test('top_k berisi 5 kandidat', () => pm.expect(j.top_k).to.have.lengthOf(5));",
+                  "pm.test('Hasil 2 model ada', () => pm.expect(j.models).to.have.all.keys('fullface', 'tzone'));",
+                  "pm.test('Ada field models_agree', () => pm.expect(j.models_agree).to.be.a('boolean'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Predict - Full Face",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/predict?mode=fullface&top_k=5",
+              "host": ["{{base_url}}"], "path": ["predict"],
+              "query": [ { "key": "mode", "value": "fullface" }, { "key": "top_k", "value": "5" } ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "sample/angelina_jolie.jpg" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Mode = fullface', () => pm.expect(j.mode).to.eql('fullface'));",
+                  "pm.test('Hanya model fullface', () => pm.expect(Object.keys(j.models)).to.eql(['fullface']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Predict - T-Zone",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/predict?mode=tzone&top_k=5",
+              "host": ["{{base_url}}"], "path": ["predict"],
+              "query": [ { "key": "mode", "value": "tzone" }, { "key": "top_k", "value": "5" } ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "sample/angelina_jolie.jpg" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "const j = pm.response.json();",
+                  "pm.test('Mode = tzone', () => pm.expect(j.mode).to.eql('tzone'));",
+                  "pm.test('Hanya model tzone', () => pm.expect(Object.keys(j.models)).to.eql(['tzone']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Predict - Mode Cepat (tta=false, top_k=3)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/predict?mode=fusion&top_k=3&tta=false",
+              "host": ["{{base_url}}"], "path": ["predict"],
+              "query": [
+                { "key": "mode", "value": "fusion" },
+                { "key": "top_k", "value": "3" },
+                { "key": "tta", "value": "false" }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "sample/angelina_jolie.jpg" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('top_k berisi 3 kandidat', () => pm.expect(pm.response.json().top_k).to.have.lengthOf(3));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Validasi Error",
+      "item": [
+        {
+          "name": "Error - Tanpa File (422)",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{base_url}}/predict", "host": ["{{base_url}}"], "path": ["predict"] }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 (file wajib diisi)', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error - Mode Tidak Valid (422)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/predict?mode=salah",
+              "host": ["{{base_url}}"], "path": ["predict"],
+              "query": [ { "key": "mode", "value": "salah" } ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "sample/angelina_jolie.jpg" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 (mode hanya fusion/fullface/tzone)', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error - top_k di Luar Batas (422)",
+          "request": {
+            "method": "POST",
+            "url": {
+              "raw": "{{base_url}}/predict?top_k=0",
+              "host": ["{{base_url}}"], "path": ["predict"],
+              "query": [ { "key": "top_k", "value": "0" } ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "sample/angelina_jolie.jpg" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 422 (top_k harus 1-95)', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Error - Bukan Gambar (400)",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{base_url}}/predict", "host": ["{{base_url}}"], "path": ["predict"] },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": "class_names.json" }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Pesan error sesuai', () => pm.expect(pm.response.json().detail).to.eql('File bukan gambar yang valid.'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

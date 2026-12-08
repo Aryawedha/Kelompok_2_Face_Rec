@@ -1,0 +1,753 @@
+{
+  "judul": "Hasil Pengujian API Face Recognition (Postman/Newman)",
+  "collection": "Face Recognition API",
+  "base_url": "http://127.0.0.1:8000",
+  "waktu_pengujian": "2026-12-08T18:37:05",
+  "ringkasan": {
+    "total_request": 11,
+    "request_gagal": 0,
+    "total_assertion": 47,
+    "assertion_gagal": 0,
+    "rata_rata_waktu_respons_ms": 344.5,
+    "durasi_total_ms": 4704,
+    "status": "LULUS"
+  },
+  "detail": [
+    {
+      "nama_request": "Health Check",
+      "method": "GET",
+      "endpoint": "/health",
+      "status_code": 200,
+      "waktu_respons_ms": 34,
+      "hasil_test": [
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "Response berupa JSON",
+          "lulus": true
+        },
+        {
+          "nama": "status = ok",
+          "lulus": true
+        },
+        {
+          "nama": "Model sudah dimuat",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "status": "ok",
+        "model_loaded": true
+      }
+    },
+    {
+      "nama_request": "Model Info",
+      "method": "GET",
+      "endpoint": "/model-info",
+      "status_code": 200,
+      "waktu_respons_ms": 5,
+      "hasil_test": [
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "Arsitektur InceptionV3 + CBAM",
+          "lulus": true
+        },
+        {
+          "nama": "Input 299x299x3",
+          "lulus": true
+        },
+        {
+          "nama": "95 kelas",
+          "lulus": true
+        },
+        {
+          "nama": "Mode default fusion",
+          "lulus": true
+        },
+        {
+          "nama": "Ada model fullface & tzone",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "architecture": "InceptionV3 + CBAM",
+        "input_size": [
+          299,
+          299,
+          3
+        ],
+        "num_classes": 95,
+        "default_mode": "fusion",
+        "fusion_weights": {
+          "fullface": 0.5,
+          "tzone": 0.5
+        },
+        "models": {
+          "fullface": {
+            "title": "Full Face",
+            "file": "KONDISI DATA BARU/Fase2_95/Training1/model_f2_upscale_final.h5",
+            "masking_tzone": false
+          },
+          "tzone": {
+            "title": "T-Zone (mata & hidung)",
+            "file": "KONDISI DATA BARU/MATA_HIDUNG_95/Training2/model_f3_gabung_tzone_final.h5",
+            "masking_tzone": true
+          }
+        }
+      }
+    },
+    {
+      "nama_request": "Daftar Kelas",
+      "method": "GET",
+      "endpoint": "/classes",
+      "status_code": 200,
+      "waktu_respons_ms": 7,
+      "hasil_test": [
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "num_classes = 95",
+          "lulus": true
+        },
+        {
+          "nama": "Panjang list classes = 95",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "num_classes": 95,
+        "classes": [
+          "Aamir Khan",
+          "Abhay Deol",
+          "Abhishek Bachchan",
+          "Aishwarya Rai",
+          "Ajay Devgn",
+          "Akshay Kumar",
+          "Alia Bhatt",
+          "Amitabh Bachchan",
+          "Amy Jackson",
+          "Angelina Jolie",
+          "Anil Kapoor",
+          "Anushka Sharma",
+          "Arjun Kapoor",
+          "Arjun Rampal",
+          "Arshad Warsi",
+          "Ayushmann Khurrana",
+          "Benedict Cumberbatch",
+          "Bhumi Padnekar",
+          "Bipashu Basu",
+          "Bobby Deol",
+          "Brad Pitt",
+          "Brie Larson",
+          "Chris Evans",
+          "Chris Hemsworth",
+          "Deepika Padukone",
+          "Denzel Washington",
+          "Disha Patani",
+          "Elizabeth Olsen",
+          "Emraan Hashmi",
+          "Hrithik Roshan",
+          "Hugh Jackman",
+          "IIeana DCruz",
+          "Irrfan Khan",
+          "Jacqualine Fernandez",
+          "Jennifer Lawrence",
+          "John Abraham",
+          "Johnny Depp",
+          "Josh Brolin",
+          "Juhi Chawla",
+          "Kangana Ranaut",
+          "Kareena Kapoor",
+          "Karen Gillan",
+          "Karisma Kapoor",
+          "Kartik Aaryan",
+          "Kate Winslet",
+          "Katrina Kaif",
+          "Kiara Advani",
+          "Kriti Sanon",
+          "Leonardo DiCaprio",
+          "Madhuri Dixit",
+          "Manoj Bajpayee",
+          "Mark Ruffalo",
+          "Megan Fox",
+          "Mrunal Thakur",
+          "Nana Patekar",
+          "Narendra Modi",
+          "Natalie Portman",
+          "Nicole Kidman",
+          "Nora Fatehi",
+          "Paresh Rawal",
+          "Parineeti Chopra",
+          "Paul Rudd",
+          "Pooja Hegde",
+          "Prabhas",
+          "Prachi Desai",
+          "Priyanka Chopra",
+          "Rajkummar Rao",
+          "Ranbir Kapoor",
+          "Randeep Hooda",
+          "Ranveer Singh",
+          "Rashmika Mandanna",
+          "Riteish Deshmukh",
+          "Robert Downey Jr",
+          "Saif Ali Khan",
+          "Salman Khan",
+          "Sandra Bullock",
+          "Sanjay Dutt",
+          "Sara Ali Khan",
+          "Scarlett Johansson",
+          "Shah Rukh Khan",
+          "Shahid Kapoor",
+          "Shilpa Shetty",
+          "Shraddha Kapoor",
+          "Shruti Haasan",
+          "Sidharth Malhotra",
+          "Sonakshi Sinha",
+          "Suniel Shetty",
+          "Sunny Deol",
+          "Sushant Singh Rajput",
+          "Tom Cruise",
+          "Tom Hanks",
+          "Tom Holland",
+          "Vin Diesel",
+          "Will Smith",
+          "Yami Gautam"
+        ]
+      }
+    },
+    {
+      "nama_request": "Predict - Fusion (default)",
+      "method": "POST",
+      "endpoint": "/predict?mode=fusion&top_k=5",
+      "status_code": 200,
+      "waktu_respons_ms": 1667,
+      "hasil_test": [
+        {
+          "nama": "Field wajib ada",
+          "lulus": true
+        },
+        {
+          "nama": "Confidence di antara 0 dan 1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi = kandidat top-1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi termasuk daftar kelas",
+          "lulus": true
+        },
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "Mode = fusion",
+          "lulus": true
+        },
+        {
+          "nama": "top_k berisi 5 kandidat",
+          "lulus": true
+        },
+        {
+          "nama": "Hasil 2 model ada",
+          "lulus": true
+        },
+        {
+          "nama": "Ada field models_agree",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "mode": "fusion",
+        "prediction": "Angelina Jolie",
+        "confidence": 0.8375656008720398,
+        "top_k": [
+          {
+            "label": "Angelina Jolie",
+            "confidence": 0.8375656008720398
+          },
+          {
+            "label": "Scarlett Johansson",
+            "confidence": 0.03503260761499405
+          },
+          {
+            "label": "Sandra Bullock",
+            "confidence": 0.03426331281661987
+          },
+          {
+            "label": "Natalie Portman",
+            "confidence": 0.025517115369439125
+          },
+          {
+            "label": "Karen Gillan",
+            "confidence": 0.01597215235233307
+          }
+        ],
+        "models": {
+          "fullface": {
+            "title": "Full Face",
+            "prediction": "Angelina Jolie",
+            "confidence": 0.9319940209388733,
+            "top_k": [
+              {
+                "label": "Angelina Jolie",
+                "confidence": 0.9319940209388733
+              },
+              {
+                "label": "Elizabeth Olsen",
+                "confidence": 0.021048203110694885
+              },
+              {
+                "label": "Scarlett Johansson",
+                "confidence": 0.020923331379890442
+              }
+            ]
+          },
+          "tzone": {
+            "title": "T-Zone (mata & hidung)",
+            "prediction": "Angelina Jolie",
+            "confidence": 0.7431368827819824,
+            "top_k": [
+              {
+                "label": "Angelina Jolie",
+                "confidence": 0.7431368827819824
+              },
+              {
+                "label": "Natalie Portman",
+                "confidence": 0.05081109330058098
+              },
+              {
+                "label": "Sandra Bullock",
+                "confidence": 0.04998890310525894
+              }
+            ]
+          }
+        },
+        "models_agree": true,
+        "face_detected": true,
+        "face_box": {
+          "x": 136,
+          "y": 79,
+          "width": 165,
+          "height": 165
+        },
+        "filename": "angelina_jolie.jpg",
+        "inference_ms": 1654.4
+      }
+    },
+    {
+      "nama_request": "Predict - Full Face",
+      "method": "POST",
+      "endpoint": "/predict?mode=fullface&top_k=5",
+      "status_code": 200,
+      "waktu_respons_ms": 434,
+      "hasil_test": [
+        {
+          "nama": "Field wajib ada",
+          "lulus": true
+        },
+        {
+          "nama": "Confidence di antara 0 dan 1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi = kandidat top-1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi termasuk daftar kelas",
+          "lulus": true
+        },
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "Mode = fullface",
+          "lulus": true
+        },
+        {
+          "nama": "Hanya model fullface",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "mode": "fullface",
+        "prediction": "Angelina Jolie",
+        "confidence": 0.9319940209388733,
+        "top_k": [
+          {
+            "label": "Angelina Jolie",
+            "confidence": 0.9319940209388733
+          },
+          {
+            "label": "Elizabeth Olsen",
+            "confidence": 0.021048203110694885
+          },
+          {
+            "label": "Scarlett Johansson",
+            "confidence": 0.020923331379890442
+          },
+          {
+            "label": "Sandra Bullock",
+            "confidence": 0.01853770762681961
+          },
+          {
+            "label": "Nicole Kidman",
+            "confidence": 0.0022961338981986046
+          }
+        ],
+        "models": {
+          "fullface": {
+            "title": "Full Face",
+            "prediction": "Angelina Jolie",
+            "confidence": 0.9319940209388733,
+            "top_k": [
+              {
+                "label": "Angelina Jolie",
+                "confidence": 0.9319940209388733
+              },
+              {
+                "label": "Elizabeth Olsen",
+                "confidence": 0.021048203110694885
+              },
+              {
+                "label": "Scarlett Johansson",
+                "confidence": 0.020923331379890442
+              }
+            ]
+          }
+        },
+        "face_detected": true,
+        "face_box": {
+          "x": 136,
+          "y": 79,
+          "width": 165,
+          "height": 165
+        },
+        "filename": "angelina_jolie.jpg",
+        "inference_ms": 429.9
+      }
+    },
+    {
+      "nama_request": "Predict - T-Zone",
+      "method": "POST",
+      "endpoint": "/predict?mode=tzone&top_k=5",
+      "status_code": 200,
+      "waktu_respons_ms": 731,
+      "hasil_test": [
+        {
+          "nama": "Field wajib ada",
+          "lulus": true
+        },
+        {
+          "nama": "Confidence di antara 0 dan 1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi = kandidat top-1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi termasuk daftar kelas",
+          "lulus": true
+        },
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "Mode = tzone",
+          "lulus": true
+        },
+        {
+          "nama": "Hanya model tzone",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "mode": "tzone",
+        "prediction": "Angelina Jolie",
+        "confidence": 0.7431368827819824,
+        "top_k": [
+          {
+            "label": "Angelina Jolie",
+            "confidence": 0.7431368827819824
+          },
+          {
+            "label": "Natalie Portman",
+            "confidence": 0.05081109330058098
+          },
+          {
+            "label": "Sandra Bullock",
+            "confidence": 0.04998890310525894
+          },
+          {
+            "label": "Scarlett Johansson",
+            "confidence": 0.049141865223646164
+          },
+          {
+            "label": "Karen Gillan",
+            "confidence": 0.031057866290211678
+          }
+        ],
+        "models": {
+          "tzone": {
+            "title": "T-Zone (mata & hidung)",
+            "prediction": "Angelina Jolie",
+            "confidence": 0.7431368827819824,
+            "top_k": [
+              {
+                "label": "Angelina Jolie",
+                "confidence": 0.7431368827819824
+              },
+              {
+                "label": "Natalie Portman",
+                "confidence": 0.05081109330058098
+              },
+              {
+                "label": "Sandra Bullock",
+                "confidence": 0.04998890310525894
+              }
+            ]
+          }
+        },
+        "face_detected": true,
+        "face_box": {
+          "x": 136,
+          "y": 79,
+          "width": 165,
+          "height": 165
+        },
+        "filename": "angelina_jolie.jpg",
+        "inference_ms": 725.9
+      }
+    },
+    {
+      "nama_request": "Predict - Mode Cepat (tta=false, top_k=3)",
+      "method": "POST",
+      "endpoint": "/predict?mode=fusion&top_k=3&tta=false",
+      "status_code": 200,
+      "waktu_respons_ms": 777,
+      "hasil_test": [
+        {
+          "nama": "Field wajib ada",
+          "lulus": true
+        },
+        {
+          "nama": "Confidence di antara 0 dan 1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi = kandidat top-1",
+          "lulus": true
+        },
+        {
+          "nama": "Prediksi termasuk daftar kelas",
+          "lulus": true
+        },
+        {
+          "nama": "Status 200",
+          "lulus": true
+        },
+        {
+          "nama": "top_k berisi 3 kandidat",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "mode": "fusion",
+        "prediction": "Angelina Jolie",
+        "confidence": 0.8555501699447632,
+        "top_k": [
+          {
+            "label": "Angelina Jolie",
+            "confidence": 0.8555501699447632
+          },
+          {
+            "label": "Sandra Bullock",
+            "confidence": 0.05860387533903122
+          },
+          {
+            "label": "Elizabeth Olsen",
+            "confidence": 0.015030641108751297
+          }
+        ],
+        "models": {
+          "fullface": {
+            "title": "Full Face",
+            "prediction": "Angelina Jolie",
+            "confidence": 0.9025253057479858,
+            "top_k": [
+              {
+                "label": "Angelina Jolie",
+                "confidence": 0.9025253057479858
+              },
+              {
+                "label": "Sandra Bullock",
+                "confidence": 0.032296668738126755
+              },
+              {
+                "label": "Elizabeth Olsen",
+                "confidence": 0.029657334089279175
+              }
+            ]
+          },
+          "tzone": {
+            "title": "T-Zone (mata & hidung)",
+            "prediction": "Angelina Jolie",
+            "confidence": 0.8085750341415405,
+            "top_k": [
+              {
+                "label": "Angelina Jolie",
+                "confidence": 0.8085750341415405
+              },
+              {
+                "label": "Sandra Bullock",
+                "confidence": 0.08491107821464539
+              },
+              {
+                "label": "Shruti Haasan",
+                "confidence": 0.014532829634845257
+              }
+            ]
+          }
+        },
+        "models_agree": true,
+        "face_detected": true,
+        "face_box": {
+          "x": 136,
+          "y": 79,
+          "width": 165,
+          "height": 165
+        },
+        "filename": "angelina_jolie.jpg",
+        "inference_ms": 772.0
+      }
+    },
+    {
+      "nama_request": "Error - Tanpa File (422)",
+      "method": "POST",
+      "endpoint": "/predict",
+      "status_code": 422,
+      "waktu_respons_ms": 7,
+      "hasil_test": [
+        {
+          "nama": "Status 422 (file wajib diisi)",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "detail": [
+          {
+            "type": "missing",
+            "loc": [
+              "body",
+              "file"
+            ],
+            "msg": "Field required",
+            "input": null
+          }
+        ]
+      }
+    },
+    {
+      "nama_request": "Error - Mode Tidak Valid (422)",
+      "method": "POST",
+      "endpoint": "/predict?mode=salah",
+      "status_code": 422,
+      "waktu_respons_ms": 4,
+      "hasil_test": [
+        {
+          "nama": "Status 422 (mode hanya fusion/fullface/tzone)",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "detail": [
+          {
+            "type": "literal_error",
+            "loc": [
+              "query",
+              "mode"
+            ],
+            "msg": "Input should be 'fusion', 'fullface' or 'tzone'",
+            "input": "salah",
+            "ctx": {
+              "expected": "'fusion', 'fullface' or 'tzone'"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama_request": "Error - top_k di Luar Batas (422)",
+      "method": "POST",
+      "endpoint": "/predict?top_k=0",
+      "status_code": 422,
+      "waktu_respons_ms": 5,
+      "hasil_test": [
+        {
+          "nama": "Status 422 (top_k harus 1-95)",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "detail": [
+          {
+            "type": "greater_than_equal",
+            "loc": [
+              "query",
+              "top_k"
+            ],
+            "msg": "Input should be greater than or equal to 1",
+            "input": "0",
+            "ctx": {
+              "ge": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "nama_request": "Error - Bukan Gambar (400)",
+      "method": "POST",
+      "endpoint": "/predict",
+      "status_code": 400,
+      "waktu_respons_ms": 119,
+      "hasil_test": [
+        {
+          "nama": "Status 400",
+          "lulus": true
+        },
+        {
+          "nama": "Pesan error sesuai",
+          "lulus": true
+        }
+      ],
+      "semua_test_lulus": true,
+      "respons": {
+        "detail": "File bukan gambar yang valid."
+      }
+    }
+  ]
+}

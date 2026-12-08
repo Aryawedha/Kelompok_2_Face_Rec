@@ -1,0 +1,9 @@
+tensorflow>=2.16
+keras>=3
+numpy
+opencv-python
+pillow
+h5py
+fastapi
+uvicorn
+python-multipart

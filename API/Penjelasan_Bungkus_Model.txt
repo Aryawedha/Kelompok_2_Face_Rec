@@ -1,0 +1,57 @@
+*Penjelasan: Cara Model Dibungkus Jadi API*
+
+API kita memakai 2 model FINAL (folder _95, 95 kelas) sekaligus, lalu hasilnya digabung (late fusion):
+- Full Face: KONDISI DATA BARU/Fase2_95/Training1/model_f2_upscale_final.h5 (wajah utuh)
+- T-Zone: KONDISI DATA BARU/MATA_HIDUNG_95/Training2/model_f3_gabung_tzone_final.h5 (mata & hidung saja)
+
+Bungkusnya terdiri dari 3 lapis, dari dalam ke luar:
+
+*1. Lapis Model (face_model.py -> build_model)*
+File .h5 TIDAK di-load pakai load_model(), tapi:
+- Arsitekturnya dirakit ulang di kode, sama persis dengan notebook: InceptionV3 -> CBAM -> GlobalAveragePooling -> Dense 512 -> BatchNorm -> Dropout 0.3 -> Dense softmax 95 kelas
+- Lalu bobot hasil training diisi dari file .h5 pakai load_weights()
+Kedua model arsitekturnya sama persis, bedanya hanya di bobot dan input.
+Alasannya tidak pakai load_model(): layer Lambda di CBAM tersimpan sebagai kode Python versi Colab, jadi load_model() error di laptop yang versi Python-nya beda. Bobot isinya cuma angka, jadi aman dibaca di mana saja.
+
+*2. Lapis Wrapper (face_model.py -> class FaceRecognizer)*
+Ini "bungkus" utamanya. Dari luar cukup panggil satu fungsi: predict(foto, mode).
+mode bisa "fusion" (gabungan, default), "fullface", atau "tzone".
+
+Saat server nyala (sekali saja):
+- Baca 95 nama kelas dari class_names.json (sudah dicocokkan dengan folder di dataset celebrities_cropped_dataset)
+- Rakit + load bobot KEDUA model
+- Warm-up supaya request pertama tidak lambat
+
+Setiap ada foto masuk:
+1. Baca foto + perbaiki rotasi foto HP
+2. Deteksi wajah pakai Haar Cascade (OpenCV), sekali saja untuk kedua model
+3. Crop wajah + margin 10%
+4. Resize ke 112x112 dulu, lalu ke 299x299 (karena gambar training di dataset memang 112x112)
+5. Full Face: preprocess_input biasa. T-Zone: masking gabung_mata_hidung_masking (sama persis dengan notebook)
+6. Masing-masing model memprediksi (plus versi cermin; T-Zone juga beberapa variasi crop), lalu dirata-rata
+7. Fusion: P_akhir = 0.5 x P_fullface + 0.5 x P_tzone, lalu ambil top-5
+
+*3. Lapis API (app.py -> FastAPI)*
+- Saat server start, dibuat SATU objek FaceRecognizer yang dipakai bersama oleh semua request, jadi kedua model cuma dimuat sekali ke memori
+- Endpoint utama: POST /predict?mode=fusion -> terima upload foto, cek file (kosong? lebih dari 10 MB? bukan gambar?), panggil recognizer.predict(), lalu kembalikan JSON
+- JSON berisi prediksi gabungan + prediksi masing-masing model + apakah kedua model sepakat
+- Endpoint lain: /health, /model-info, /classes, / (halaman demo), /docs (dokumentasi Swagger)
+
+*Hasil uji tanpa oklusi* (semua 962 foto di folder Data_training)
+- Gabungan: Top-1 76.4%, Top-5 86.2%, sekitar 1.1 detik per foto di CPU
+- Full Face saja: Top-1 75.1%, Top-5 87.0%
+- T-Zone saja: Top-1 58.2%, Top-5 76.2%
+
+*Kenapa digabung?*
+Supaya lebih tahan oklusi. Model T-Zone hanya melihat mata & hidung, jadi tidak terganggu kalau dahi atau mulut tertutup. Hasil simulasi oklusi (Top-1, 179 foto):
+- Tanpa oklusi: Full Face 79%, Gabungan 82%
+- Dahi tertutup (topi/poni): Full Face 42%, Gabungan 59%
+- Mulut tertutup: Full Face 71%, Gabungan 74%
+- Masker: Full Face 56%, Gabungan 54% (masker menutupi hidung, yang termasuk area T-Zone)
+- Kacamata hitam: Full Face 19%, Gabungan 22% (kedua model kesulitan karena mata tertutup)
+
+*Cara menjalankan*
+Masuk ke folder API, lalu jalankan:
+python -m uvicorn app:app --port 8000
+Tunggu sampai muncul "Application startup complete." (memuat 2 model, sekitar 10-20 detik)
+Buka http://localhost:8000 (halaman demo) atau http://localhost:8000/docs (dokumentasi API)
